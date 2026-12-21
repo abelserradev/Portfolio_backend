@@ -346,6 +346,109 @@ def es_intento_jailbreak(mensaje: str) -> bool:
     return any(p.search(texto) for p in _JAILBREAK_PATTERNS)
 
 
+# Confirmaciones cortas del hilo de cotización: el allowlist no las ve, pero no son charla libre.
+_ACK_TOKENS = frozenset(
+    {
+        "si",
+        "ok",
+        "okay",
+        "vale",
+        "dale",
+        "perfecto",
+        "claro",
+        "listo",
+        "correcto",
+        "exacto",
+        "no",
+        "nop",
+        "gracias",
+        "de",
+        "acuerdo",
+        "esta",
+        "bien",
+        "adelante",
+    }
+)
+
+# El | interno va agrupado: si no, un dígito suelto ("2022") abre el seguimiento.
+_MONTO_ATOM = r"(?:\d{1,3}(?:[.,]\d{3})*(?:[.,]\d+)?|\d+)"
+_PRESUPUESTO_SEGUIMIENTO_RE = re.compile(
+    rf"^(?:"
+    rf"(?:mi\s+)?(?:tengo|dispongo(?:\s+de)?|presupuesto|budget)"
+    rf"(?:\s+(?:de|es|son|alrededor\s+de))?\s*"
+    rf"(?:usd\s*)?(?:\$\s*)?{_MONTO_ATOM}"
+    rf"(?:\s*(?:usd|dolares?|dolar|bs|bolivares))?"
+    rf"|(?:\$|usd)\s*{_MONTO_ATOM}"
+    rf"|{_MONTO_ATOM}\s*(?:usd|dolares?|dolar|bs|bolivares)"
+    rf")$",
+    re.IGNORECASE,
+)
+_PLAZO_SEGUIMIENTO_RE = re.compile(
+    r"^(?:"
+    r"(?:en|para|dentro\s+de)?\s*"
+    r"(?:\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|par)\s+"
+    r"(?:semana|semanas|dia|dias|mes|meses|week|weeks|day|days|month|months)"
+    r"|(?:la\s+)?(?:proxima|siguiente|esta)\s+(?:semana|semanas)"
+    r"|(?:el\s+)?(?:proximo|este)\s+mes"
+    r"|cuanto\s+antes|lo\s+antes\s+posible"
+    r")$",
+    re.IGNORECASE,
+)
+# Continuaciones cortas del mismo presupuesto: el mensaje entero, no un fragmento.
+_CONTINUACION_COTIZACION_RE = re.compile(
+    r"^(?:"
+    r"(?:tambien\s+)?(?:quiero|necesito|agrega|agregar|incluye|incluir|con|sin)?\s*"
+    r"(?:el\s+|la\s+|un\s+|una\s+)?"
+    r"(?:login|inicio\s+de\s+sesion|pagos?|pasarela(?:\s+de\s+pago)?|"
+    r"alcance|mas\s+detalle|mas\s+detalles|detalle|detalles)"
+    r"|cual\s+es\s+el\s+alcance"
+    r"|puedes\s+(?:darme\s+)?mas\s+detalle(?:s)?"
+    r")$",
+    re.IGNORECASE,
+)
+# Entretenimiento / trivia / deporte: aunque la sesión ya cotizó, no se relaja el rechazo.
+_FUERA_DE_HILO_RE = re.compile(
+    r"\b(?:chiste|chistes|joke|jokes|poema|poem|poesia|trivia|"
+    r"capital\s+de|receta|cuento|cancion|traduc(?:e|ir|cion)|"
+    r"mundial|quien\s+gano|deportes?|futbol)\b",
+    re.IGNORECASE,
+)
+_MAX_SEGUIMIENTO_CHARS = 80
+
+
+def sesion_tiene_contexto_cotizacion(
+    project_type: str | None,
+    estimated_range_usd: str | None,
+) -> bool:
+    """True solo con tipo o rango ya guardados; el largo del historial no cuenta."""
+    return bool((project_type or "").strip() or (estimated_range_usd or "").strip())
+
+
+def es_seguimiento_cotizacion(mensaje: str) -> bool:
+    """Respuestas de hilo (monto, sí/ok, plazo) que no traen keywords de portfolio.
+
+    No cubre charla general: un chiste o una capital no pasan aunque haya cotización abierta.
+    """
+    texto = _normalizar(mensaje).strip()
+    if not texto or len(texto) > _MAX_SEGUIMIENTO_CHARS:
+        return False
+    if _FUERA_DE_HILO_RE.search(texto) or es_intento_jailbreak(mensaje):
+        return False
+    limpio = re.sub(r"[^\w\s$]+", " ", texto, flags=re.UNICODE)
+    limpio = re.sub(r"\s+", " ", limpio).strip()
+    tokens = limpio.split()
+    if tokens and len(tokens) <= 4 and all(t in _ACK_TOKENS for t in tokens):
+        return True
+    # El seguimiento tiene que ser el mensaje completo, no "tengo 500 y <trivia>".
+    if _PRESUPUESTO_SEGUIMIENTO_RE.fullmatch(limpio):
+        return True
+    if _PLAZO_SEGUIMIENTO_RE.fullmatch(limpio):
+        return True
+    if _CONTINUACION_COTIZACION_RE.fullmatch(limpio):
+        return True
+    return False
+
+
 def tiene_senal_tema_permitido(mensaje: str) -> bool:
     texto = _normalizar(mensaje)
     if _GREETING_RE.search(mensaje) and len(texto) < 80:
@@ -369,11 +472,19 @@ def es_claramente_fuera_de_tema(mensaje: str) -> bool:
     return any(p.search(texto) for p in _OFFTOPIC_PATTERNS)
 
 
-def debe_rechazar_antes_de_llm(mensaje: str) -> bool:
+def debe_rechazar_antes_de_llm(
+    mensaje: str,
+    *,
+    project_type: str | None = None,
+    estimated_range_usd: str | None = None,
+) -> bool:
     """Allowlist: only greetings + Buildforge/project signals reach Ollama.
 
     Trivia like "qué es Google" has no topic signal → refuse (blocklist alone was too weak).
     Brand/status FAQ questions are never refused here (canned answer upstream).
+    Quote follow-ups without keywords ("tengo 500 dólares", "sí") are allowed only when
+    the session already stored project_type or estimated_range_usd — never because
+    the chat already has prior turns.
     """
     if not mensaje.strip():
         return True
@@ -386,6 +497,10 @@ def debe_rechazar_antes_de_llm(mensaje: str) -> bool:
     if es_intento_jailbreak(mensaje):
         return True
     if tiene_senal_tema_permitido(mensaje):
+        return False
+    if sesion_tiene_contexto_cotizacion(
+        project_type, estimated_range_usd
+    ) and es_seguimiento_cotizacion(mensaje):
         return False
     return True
 
