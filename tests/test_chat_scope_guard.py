@@ -64,7 +64,11 @@ def test_que_es_buildforge_is_brand_identity_not_refuse() -> None:
     assert texto == MENSAJE_IDENTIDAD_BUILDFORGE
     assert "fullstack" in texto.casefold() or "full stack" in texto.casefold()
     assert "portafolio" in texto.casefold() or "portfolio" in texto.casefold()
-    assert "taller" in texto.casefold() or "patrón" in texto.casefold() or "patrones" in texto.casefold()
+    assert (
+        "taller" in texto.casefold()
+        or "patrón" in texto.casefold()
+        or "patrones" in texto.casefold()
+    )
     assert "no sustituye" in texto.casefold()
     assert texto != MENSAJE_FUERA_DE_ALCANCE
 
@@ -100,7 +104,11 @@ def test_estado_mision_badges_are_portfolio_faq_not_refuse() -> None:
     assert texto == MENSAJE_ESTADO_MISION
     assert "EN PRODUCCIÓN" in texto
     assert "EN DESARROLLO" in texto
-    assert "placa" in texto.casefold() or "mision" in texto.casefold() or "misión" in texto.casefold()
+    assert (
+        "placa" in texto.casefold()
+        or "mision" in texto.casefold()
+        or "misión" in texto.casefold()
+    )
     assert texto != MENSAJE_FUERA_DE_ALCANCE
 
 
@@ -113,7 +121,9 @@ def test_refuse_copy_redirects_to_buildforge() -> None:
 
 def test_post_check_huge_reply() -> None:
     assert respuesta_viola_politica("x" * 950)
-    assert not respuesta_viola_politica("Estimación preliminar USD 200–800 para landing.")
+    assert not respuesta_viola_politica(
+        "Estimación preliminar USD 200–800 para landing."
+    )
 
 
 def test_delimiter_and_role_spoof_jailbreak() -> None:

@@ -19,15 +19,26 @@ cp .env.local.example .env.local   # ajustar DATABASE_URL, etc.
 uvicorn app.main:app --reload --port 8010
 ```
 
+Arranque local automatizado, solo este repo (no levanta el frontend ni Coolify):
+
+```bash
+./init.test --check
+./init.test
+./init.test --stop
+```
+
+`init.test` usa Postgres local en `127.0.0.1:5433` y publica la API en `8011`, para no chocar con la API de Coolify en `8010`/`3001`. Si Docker no está disponible, extrae un Postgres de usuario en `.local/` y lo deja solo en `5433`. No usa la base de Coolify.
+
 Tests y calidad:
 
 ```bash
 pytest -q
 bandit -r app -ll
 pip-audit -r requirements-dev.txt
+ruff check app tests
 ```
 
-Hooks locales (gitleaks + compileall en commit; pytest en push): ver [docs/ci-coolify.md](docs/ci-coolify.md).
+Hooks locales (gitleaks, higiene, hadolint, Ruff, Bandit y pip-audit en commit; pytest en push): ver [docs/ci-coolify.md](docs/ci-coolify.md). `./init.test --hooks` los instala.
 ## Migraciones (Alembic)
 
 Producción: aplicar antes del arranque o en el pipeline de deploy.

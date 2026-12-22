@@ -1,5 +1,5 @@
-from contextlib import asynccontextmanager
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,10 +10,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.v1.endpoints import analytics, chat, github, projects
 from app.core.config import get_settings
+from app.core.dependencies import get_ollama_client
 from app.db.init_db import inicializar_base_y_datos
 from app.security.middleware_security import MiddlewareCabecerasSeguridad
 from app.security.rate_limit import limiter
-from app.core.dependencies import get_ollama_client
 
 logger = logging.getLogger(__name__)
 settings = get_settings()

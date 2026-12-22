@@ -71,7 +71,9 @@ class GithubService:
             return cached["data"]
         return await self._refresh_cache(key, loader)
 
-    async def _refresh_cache(self, key: str, loader: Callable[[], Awaitable[Any]]) -> Any:
+    async def _refresh_cache(
+        self, key: str, loader: Callable[[], Awaitable[Any]]
+    ) -> Any:
         lock_key = f"{key}:lock"
         has_lock = await self.cache.acquire_lock(lock_key)
         if self.cache.is_enabled and not has_lock:
@@ -102,7 +104,9 @@ class GithubService:
 
     async def _fetch_user_languages(self, top_n: int = 5) -> list[LanguageStat]:
         if not settings.GITHUB_USERNAME:
-            raise HTTPException(status_code=500, detail="GITHUB_USERNAME no configurado")
+            raise HTTPException(
+                status_code=500, detail="GITHUB_USERNAME no configurado"
+            )
         timeout = _timeout_github()
         async with httpx.AsyncClient(timeout=timeout) as client:
             repos_url = f"{self.base_url}/users/{settings.GITHUB_USERNAME}/repos"
@@ -116,10 +120,9 @@ class GithubService:
                     status_code=response.status_code,
                     detail="Error fetching GitHub repos",
                 )
-            repos = [
-                r for r in response.json()
-                if not r.get("fork")
-            ][: settings.GITHUB_LANG_MAX_REPOS]
+            repos = [r for r in response.json() if not r.get("fork")][
+                : settings.GITHUB_LANG_MAX_REPOS
+            ]
             language_totals: defaultdict[str, int] = defaultdict(int)
             sem = asyncio.Semaphore(settings.GITHUB_LANG_CONCURRENCY)
 
@@ -131,7 +134,11 @@ class GithubService:
                     )
                     try:
                         lang_resp = await client.get(lang_url, headers=self.headers)
-                    except (httpx.ConnectTimeout, httpx.ReadTimeout, httpx.TimeoutException):
+                    except (
+                        httpx.ConnectTimeout,
+                        httpx.ReadTimeout,
+                        httpx.TimeoutException,
+                    ):
                         logger.debug("Timeout idiomas repo %s", repo_name)
                         return {}
                     if lang_resp.status_code == 200:
@@ -163,10 +170,14 @@ class GithubService:
 
     async def _fetch_activity_scan(self) -> ActivityScanResponse:
         if not settings.GITHUB_USERNAME:
-            raise HTTPException(status_code=500, detail="GITHUB_USERNAME no configurado")
+            raise HTTPException(
+                status_code=500, detail="GITHUB_USERNAME no configurado"
+            )
         timeout = _timeout_github()
         async with httpx.AsyncClient(timeout=timeout) as client:
-            events_url = f"{self.base_url}/users/{settings.GITHUB_USERNAME}/events/public"
+            events_url = (
+                f"{self.base_url}/users/{settings.GITHUB_USERNAME}/events/public"
+            )
             response = await client.get(
                 events_url,
                 headers=self.headers,

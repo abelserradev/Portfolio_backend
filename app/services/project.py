@@ -1,12 +1,12 @@
-from typing import Optional
-from app.repositories.base import AbstractRepository
 from app.models.project import Project
+from app.repositories.base import AbstractRepository
+
 
 class ProjectService:
     def __init__(self, repository: AbstractRepository[Project]):
         self.repo = repository
 
-    async def get_project(self, id: int) -> Optional[Project]:
+    async def get_project(self, id: int) -> Project | None:
         return await self.repo.get(id)
 
     async def get_projects(self, skip: int = 0, limit: int = 100) -> list[Project]:
@@ -16,7 +16,7 @@ class ProjectService:
         project = Project(**project_data)
         return await self.repo.add(project)
 
-    async def update_project(self, id: int, project_data: dict) -> Optional[Project]:
+    async def update_project(self, id: int, project_data: dict) -> Project | None:
         project = await self.repo.get(id)
         if not project:
             return None
@@ -31,7 +31,7 @@ class ProjectService:
         await self.repo.delete(id)
         return True
 
-    async def increment_visits(self, id: int) -> Optional[Project]:
+    async def increment_visits(self, id: int) -> Project | None:
         project = await self.repo.get(id)
         if not project:
             return None

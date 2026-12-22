@@ -40,14 +40,17 @@ def test_identificador_cliente_cf_connecting_ip() -> None:
 @pytest.mark.asyncio
 async def test_chat_rate_limit_retorna_429(client: AsyncClient) -> None:
     mock_reply = "Respuesta corta de prueba."
-    with patch(
-        "app.services.ollama_client.OllamaClient.ping",
-        new_callable=AsyncMock,
-        return_value=True,
-    ), patch(
-        "app.services.ollama_client.OllamaClient.chat",
-        new_callable=AsyncMock,
-        return_value=mock_reply,
+    with (
+        patch(
+            "app.services.ollama_client.OllamaClient.ping",
+            new_callable=AsyncMock,
+            return_value=True,
+        ),
+        patch(
+            "app.services.ollama_client.OllamaClient.chat",
+            new_callable=AsyncMock,
+            return_value=mock_reply,
+        ),
     ):
         headers = _headers_ip_aislada()
         # Matches Settings.CHAT_RATE_LIMIT default (12/minute)

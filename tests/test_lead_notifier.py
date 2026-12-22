@@ -35,7 +35,9 @@ async def test_notificar_cotizacion_posts_html_body_to_resend() -> None:
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("app.services.lead_notifier.httpx.AsyncClient", return_value=mock_client):
+    with patch(
+        "app.services.lead_notifier.httpx.AsyncClient", return_value=mock_client
+    ):
         ok = await notifier.notificar_cotizacion(lead)
 
     assert ok is True

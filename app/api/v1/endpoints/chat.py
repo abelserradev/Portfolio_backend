@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.common.privacy import enmascarar_email, enmascarar_telefono
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.core.dependencies import get_chat_service, get_ollama_client
 from app.schemas.chat import (
     ChatConfigResponse,
@@ -109,7 +109,9 @@ async def quote_submit(
             preferred_channel=body.preferred_channel,
         )
     except ValueError as err:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(err)
+        ) from err
 
     registrar_evento_analytics(
         "chat.quote.submitted",

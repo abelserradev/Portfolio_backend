@@ -28,8 +28,10 @@ USER app
 
 EXPOSE ${PORT}
 
+# JSON form: the local hadolint gate fails on warning, and shell-form CMD is DL3025.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-    CMD curl -sf --max-time 4 "http://127.0.0.1:${PORT}/" >/dev/null || exit 1
+    CMD ["sh", "-c", "curl -sf --max-time 4 \"http://127.0.0.1:${PORT}/\" >/dev/null || exit 1"]
 
 # FORWARDED_ALLOW_IPS: redes del reverse proxy (Coolify/Traefik), nunca * en prod
-CMD python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS:-127.0.0.1}
+# sh -c keeps PORT and FORWARDED_ALLOW_IPS expandable; exec leaves uvicorn as PID 1.
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${PORT}\" --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-127.0.0.1}\""]

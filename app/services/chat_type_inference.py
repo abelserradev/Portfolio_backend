@@ -4,7 +4,14 @@ import re
 import unicodedata
 
 _KEYWORDS: dict[str, tuple[str, ...]] = {
-    "landing_simple": ("landing", "sitio web simple", "página web", "pagina web", "one page", "tienda"),
+    "landing_simple": (
+        "landing",
+        "sitio web simple",
+        "página web",
+        "pagina web",
+        "one page",
+        "tienda",
+    ),
     "mvp_web": ("mvp", "web app", "aplicación web", "aplicacion web", "portal", "saas"),
     "api_backend": ("api", "backend", "microservicio", "rest", "graphql"),
     "integracion_ia": ("ia", "inteligencia artificial", "chatbot", "llm", "ocr"),
@@ -40,11 +47,13 @@ def inferir_tipos_proyecto(texto: str) -> list[str]:
     lower = normalizar_texto_chat(texto)
     tipos: list[str] = []
 
-    if any(p in lower for p in _PHRASES_POR_TIPO["mvp_web"]) or _contiene_palabra_suelta(lower, "mvp"):
+    if any(
+        p in lower for p in _PHRASES_POR_TIPO["mvp_web"]
+    ) or _contiene_palabra_suelta(lower, "mvp"):
         tipos.append("mvp_web")
-    elif any(p in lower for p in _PHRASES_POR_TIPO["landing_simple"]) or _contiene_palabra_suelta(
-        lower, "web"
-    ):
+    elif any(
+        p in lower for p in _PHRASES_POR_TIPO["landing_simple"]
+    ) or _contiene_palabra_suelta(lower, "web"):
         tipos.append("landing_simple")
 
     quiere_app = (
@@ -57,9 +66,9 @@ def inferir_tipos_proyecto(texto: str) -> list[str]:
 
     if any(p in lower for p in _PHRASES_POR_TIPO["api_backend"]):
         tipos.append("api_backend")
-    if any(p in lower for p in _PHRASES_POR_TIPO["integracion_ia"]) or _contiene_palabra_suelta(
-        lower, "ia"
-    ):
+    if any(
+        p in lower for p in _PHRASES_POR_TIPO["integracion_ia"]
+    ) or _contiene_palabra_suelta(lower, "ia"):
         tipos.append("integracion_ia")
 
     orden = list(_KEYWORDS.keys())

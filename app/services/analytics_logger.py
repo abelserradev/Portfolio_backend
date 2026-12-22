@@ -11,6 +11,7 @@ from app.security.rate_limit import identificador_cliente
 ANALYTICS_PREFIX = "[analytics]"
 _logger = logging.getLogger("buildforge.analytics")
 
+
 def _ahora_iso() -> str:
     return datetime.now(UTC).isoformat()
 
