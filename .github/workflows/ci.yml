@@ -1,4 +1,4 @@
-# Calidad mínima: smoke sintáctico, bandit, pip-audit y pytest.
+# Calidad mínima: ruff, smoke sintáctico, bandit, pip-audit, pytest y los hooks de pre-commit.
 name: CI
 
 on:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   deps-y-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: requirements-dev.txt
 
       - name: Instalar dependencias de aplicación
         run: |
@@ -37,10 +37,13 @@ jobs:
       - name: pip check (árbol de dependencias roto)
         run: pip check
 
-      - name: pip-audit (CVEs en dependencias del proyecto)
+      - name: Ruff
         run: |
-          pip install "pip-audit>=2.7"
-          pip-audit -r requirements-dev.txt --desc on
+          ruff check app tests
+          ruff format --check app tests
+
+      - name: pip-audit (CVEs en dependencias del proyecto)
+        run: pip-audit -r requirements-dev.txt --desc on
 
       - name: Compilación sintáctica app/
         run: python -m compileall -q app
@@ -52,3 +55,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/portfolio_test
         run: pytest -q
+
+      - name: pre-commit (mismos gates que el commit local)
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+          # hadolint usa el binario local o el daemon del runner; ubuntu-latest trae Docker.
+          .venv/bin/pre-commit run --all-files --show-diff-on-failure

@@ -3,19 +3,27 @@ name: Docker
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, develop]
     paths:
       - Dockerfile
       - requirements.txt
       - requirements-dev.txt
+      - docker-compose.yml
+      - docker-compose.prod.yml
+      - docker-compose.local.yml.example
       - app/**
+      - .github/workflows/docker.yml
   pull_request:
-    branches: [main, master]
+    branches: [main, master, develop]
     paths:
       - Dockerfile
       - requirements.txt
       - requirements-dev.txt
+      - docker-compose.yml
+      - docker-compose.prod.yml
+      - docker-compose.local.yml.example
       - app/**
+      - .github/workflows/docker.yml
 
 permissions:
   contents: read

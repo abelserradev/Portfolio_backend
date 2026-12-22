@@ -3,13 +3,14 @@
 # Gate for new code: secrets (gitleaks), basic hygiene, Ruff lint + format,
 # SAST (bandit), container lint (hadolint) and SCA (pip-audit).
 # Pre-push: pytest (in-memory SQLite via tests/conftest.py).
-# Hooks use `python`, not `uv run`; Ruff runs with its default configuration.
+# language:system hooks call scripts/hook-python.sh so they use .venv, not host python.
 #
 # Install:
 #   pip install -r requirements-dev.txt
-#   pip install pre-commit && pre-commit install && pre-commit install --hook-type pre-push
+#   pre-commit install && pre-commit install --hook-type pre-push
+#   or: ./init.test --hooks
 #
-# CI (not here): compileall, pip-audit, bandit, pytest — see .github/workflows/ci.yml
+# CI: ruff, pip-audit, bandit, pytest, pre-commit — see .github/workflows/ci.yml
 # and docs/ci-coolify.md. Image scan: .github/workflows/docker.yml (hadolint + build).
 
 default_language_version:
@@ -24,9 +25,11 @@ exclude: |
     __pycache__/.*|
     \.pytest_cache/.*|
     \.mypy_cache/.*|
+    \.ruff_cache/.*|
     dist/.*|
     build/.*|
     \.git/.*|
+    \.local/.*|
     alembic/versions/.*
   )$
 
@@ -56,13 +59,15 @@ repos:
       - id: check-ast
 
   # ---------------------------------------------------------- containers
-  - repo: https://github.com/hadolint/hadolint
-    rev: v2.15.1
+  - repo: local
     hooks:
-      - id: hadolint-docker
-        # Dockerfile lives at repo root (Coolify/compose build context).
-        args: [--failure-threshold=warning, --ignore=DL3008]
+      - id: hadolint
+        name: hadolint Dockerfile
+        # Native binary, then Docker, then a pinned download. This host cannot use the Docker socket.
+        entry: scripts/hook-hadolint.sh
+        language: system
         files: ^Dockerfile$
+        pass_filenames: false
 
   # ------------------------------------------------------------- lint + format
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -89,14 +94,14 @@ repos:
       - id: pip-audit
         name: "sca: pip-audit (when requirements change)"
         language: system
-        entry: python -m pip_audit -r requirements-dev.txt
+        entry: scripts/hook-python.sh -m pip_audit -r requirements-dev.txt
         pass_filenames: false
         files: ^requirements(-dev)?\.txt$
 
       - id: pre-push-backend
         # conftest.py setdefault(DATABASE_URL) — no Postgres required for unit tests
         name: backend unit tests (pytest)
-        entry: pytest -q
+        entry: scripts/hook-python.sh -m pytest -q
         language: system
         stages: [pre-push]
         pass_filenames: false

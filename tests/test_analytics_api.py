@@ -5,7 +5,9 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_analytics_event_page_load(client: AsyncClient, caplog: pytest.LogCaptureFixture) -> None:
+async def test_analytics_event_page_load(
+    client: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level("INFO", logger="buildforge.analytics"):
         resp = await client.post(
             "/api/v1/analytics/event",

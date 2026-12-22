@@ -151,12 +151,18 @@ async def _asegurar_columnas_quote_leads() -> None:
 async def _asegurar_columnas_catalogo() -> None:
     """PostgreSQL: tablas ya creadas no ganan columnas con create_all."""
     sentencias = (
-        "ALTER TABLE projects ADD COLUMN IF NOT EXISTS status VARCHAR(32) "
-        f"NOT NULL DEFAULT '{ProjectStatus.LIVE.value}'",
-        "ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_featured BOOLEAN "
-        "NOT NULL DEFAULT false",
-        "ALTER TABLE projects ADD COLUMN IF NOT EXISTS sort_order INTEGER "
-        "NOT NULL DEFAULT 100",
+        (
+            "ALTER TABLE projects ADD COLUMN IF NOT EXISTS status VARCHAR(32) "
+            f"NOT NULL DEFAULT '{ProjectStatus.LIVE.value}'"
+        ),
+        (
+            "ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_featured BOOLEAN "
+            "NOT NULL DEFAULT false"
+        ),
+        (
+            "ALTER TABLE projects ADD COLUMN IF NOT EXISTS sort_order INTEGER "
+            "NOT NULL DEFAULT 100"
+        ),
     )
     async with engine.begin() as conn:
         for sql in sentencias:
@@ -184,7 +190,9 @@ async def _buscar_filas_de_semilla(session, semilla: SemillaProyecto):
             return legado.scalars().first()
         return None
     resultado_exacto = await session.execute(
-        select(Project).where(Project.title == titulo, Project.live_url.is_(None)).limit(1)
+        select(Project)
+        .where(Project.title == titulo, Project.live_url.is_(None))
+        .limit(1)
     )
     fila_exacta = resultado_exacto.scalars().first()
     if fila_exacta is not None:

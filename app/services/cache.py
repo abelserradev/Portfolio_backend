@@ -30,7 +30,10 @@ class RedisCache:
 
     def _deshabilitar_tras_fallo_auth(self, err: RedisError) -> None:
         # Credenciales mal en Coolify: seguir sin cache en lugar de spamear warnings cada request
-        if isinstance(err, AuthenticationError) or "invalid username-password" in str(err).lower():
+        if (
+            isinstance(err, AuthenticationError)
+            or "invalid username-password" in str(err).lower()
+        ):
             logger.error(
                 "Redis deshabilitado: credenciales inválidas. Revisa REDIS_URL o "
                 "REDIS_PASSWORD en Coolify (formato redis://:password@host:6379/0). "
