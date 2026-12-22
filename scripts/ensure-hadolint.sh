@@ -32,7 +32,8 @@ mkdir -p "${root}/.local/bin"
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 url="https://github.com/hadolint/hadolint/releases/download/v${version}/${asset}"
-curl -fsSL "$url" -o "$tmp"
+# S6506: el binario solo puede bajar por HTTPS, también si GitHub redirige.
+curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL "$url" -o "$tmp"
 if [[ -n "$sha" ]]; then
   echo "${sha}  ${tmp}" | sha256sum -c - >/dev/null
 fi
