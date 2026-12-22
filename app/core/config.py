@@ -222,7 +222,7 @@ class Settings(BaseSettings):
         return normalizar_para_async_pg_engine(self.sync_database_url)
 
     @model_validator(mode="after")
-    def validar_alternativa_conexion(self) -> "Settings":
+    def validar_alternativa_conexion(self) -> Settings:
         if (self.DATABASE_URL or "").strip() or self.POSTGRES_SERVER:
             return self
         raise ValueError(
@@ -230,6 +230,6 @@ class Settings(BaseSettings):
         )
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     return Settings()

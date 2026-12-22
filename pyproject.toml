@@ -1,0 +1,8 @@
+[tool.ruff]
+target-version = "py314"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+# El chat y el notifier atrapan Exception a propósito para caer a reglas o seguir.
+# SIM103 queda fuera: reescribir esos returns cambia la forma de los guards sin cambiar el contrato.
+ignore = ["BLE001", "SIM103", "UP046"]

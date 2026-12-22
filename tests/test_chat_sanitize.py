@@ -52,7 +52,7 @@ def test_script_solo_queda_fuera_de_alcance() -> None:
 
 
 def test_sanitizar_respuesta_quita_script() -> None:
-    crudo = 'Estimación USD 200 <script>document.cookie</script> para landing.'
+    crudo = "Estimación USD 200 <script>document.cookie</script> para landing."
     limpio = sanitizar_respuesta_asistente(crudo)
     assert "<script" not in limpio.casefold()
     assert "document.cookie" in limpio or "landing" in limpio.casefold()

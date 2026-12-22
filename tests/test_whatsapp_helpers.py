@@ -1,5 +1,3 @@
-import pytest
-
 from app.models.chat import QuoteLead
 from app.services.lead_notifier import (
     construir_enlace_whatsapp,

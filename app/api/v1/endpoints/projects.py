@@ -1,11 +1,11 @@
-from typing import Annotated, List
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 
 from app.common.url_safety import es_url_redireccion_segura
 from app.core.dependencies import get_project_service
-from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectResponse
+from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.security.admin_auth import requerir_api_key_admin
 from app.services.analytics_logger import registrar_evento_analytics
 from app.services.project import ProjectService
@@ -13,7 +13,7 @@ from app.services.project import ProjectService
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
-@router.get("/", response_model=List[ProjectResponse])
+@router.get("/", response_model=list[ProjectResponse])
 async def list_projects(
     service: Annotated[ProjectService, Depends(get_project_service)],
     skip: Annotated[int, Query(ge=0, le=50_000)] = 0,

@@ -1,6 +1,3 @@
-from app.core.config import Settings
-
-
 def construir_respuesta_sin_llm(
     matriz: dict,
     tipos: list[str] | None,

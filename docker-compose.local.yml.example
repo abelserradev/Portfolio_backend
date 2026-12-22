@@ -1,0 +1,45 @@
+# Copiar a docker-compose.local.yml (gitignorado) o dejar que ./init.test lo haga.
+# Postgres local en 5433. La API de este archivo, si se levanta con compose, sale en 8011
+# para no chocar con Coolify (8010/3001). ./init.test solo arranca el servicio db y luego uvicorn.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - portfolio_local_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  api:
+    build: .
+    ports:
+      - "8011:8010"
+    environment:
+      PORT: "8010"
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      DATABASE_URL: ""
+      BACKEND_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      FORWARDED_ALLOW_IPS: "127.0.0.1"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  portfolio_local_pg:

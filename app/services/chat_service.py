@@ -69,7 +69,11 @@ class ChatService:
         matriz = cargar_matriz_cotizacion(self._settings)
         tipos_nuevos = inferir_tipos_proyecto(mensaje)
         tipos_previos = parsear_tipos_guardados(chat_session.project_type)
-        tipos = fusionar_tipos_proyecto(tipos_previos, tipos_nuevos) if tipos_nuevos else tipos_previos
+        tipos = (
+            fusionar_tipos_proyecto(tipos_previos, tipos_nuevos)
+            if tipos_nuevos
+            else tipos_previos
+        )
         es_identidad = es_pregunta_identidad_buildforge(mensaje)
         es_estado = es_pregunta_estado_mision(mensaje)
         es_datos_contacto = es_pregunta_datos_contacto(mensaje)
@@ -116,13 +120,17 @@ class ChatService:
             reply = mensaje_datos_contacto()
         elif fuera_alcance:
             reply = mensaje_rechazo_fuera_de_alcance()
-        elif any(p in mensaje.casefold() for p in ("whatsapp", "wa.me", "enlace de whatsapp")):
+        elif any(
+            p in mensaje.casefold() for p in ("whatsapp", "wa.me", "enlace de whatsapp")
+        ):
             # Atajo: enlace WhatsApp sin depender del LLM
             wa_url_resp = construir_enlace_whatsapp(
                 self._settings.BUILDFORGE_WHATSAPP_E164,
                 "Hola Buildforge, quiero cotizar un proyecto web.",
             )
-            wa_display_resp = formatear_whatsapp_display(self._settings.BUILDFORGE_WHATSAPP_E164)
+            wa_display_resp = formatear_whatsapp_display(
+                self._settings.BUILDFORGE_WHATSAPP_E164
+            )
             reply = (
                 f"Claro. Escríbenos por WhatsApp al {wa_display_resp}.\n\n"
                 "También puedes usar el formulario de cotización aquí en el chat."
@@ -133,8 +141,12 @@ class ChatService:
             mensajes_ollama = [{"role": "system", "content": system_prompt}, *historial]
             ollama_disponible = await self._ollama.ping()
             if not ollama_disponible:
-                logger.warning("Chat sin LLM: Ollama no disponible, usando respuesta por reglas")
-                reply = construir_respuesta_sin_llm(matriz, tipos, chat_session.estimated_range_usd)
+                logger.warning(
+                    "Chat sin LLM: Ollama no disponible, usando respuesta por reglas"
+                )
+                reply = construir_respuesta_sin_llm(
+                    matriz, tipos, chat_session.estimated_range_usd
+                )
             else:
                 try:
                     reply = await self._ollama.chat(mensajes_ollama)
@@ -143,7 +155,9 @@ class ChatService:
                         "Ollama chat falló (%s), usando respuesta por reglas",
                         type(exc).__name__,
                     )
-                    reply = construir_respuesta_sin_llm(matriz, tipos, chat_session.estimated_range_usd)
+                    reply = construir_respuesta_sin_llm(
+                        matriz, tipos, chat_session.estimated_range_usd
+                    )
             reply = sanitizar_respuesta_asistente(reply)
             # FIXME: post-check is heuristic; prefer stronger model refusals when Ollama is upgraded
             if respuesta_viola_politica(reply):
