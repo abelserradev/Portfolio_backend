@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.repositories.project import ProjectRepository
 from app.services.cache import RedisCache
 from app.services.chat_service import ChatService
+from app.services.contact_notifier import ContactNotifier
 from app.services.github import GithubService
 from app.services.lead_notifier import LeadNotifier
 from app.services.ollama_client import OllamaClient
@@ -34,6 +35,12 @@ def get_lead_notifier(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> LeadNotifier:
     return LeadNotifier(settings)
+
+
+def get_contact_notifier(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ContactNotifier:
+    return ContactNotifier(settings)
 
 
 def get_project_service(db: Annotated[AsyncSession, Depends(get_db)]) -> ProjectService:
