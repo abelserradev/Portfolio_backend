@@ -124,6 +124,9 @@ class Settings(BaseSettings):
     RESEND_API_KEY: str | None = None
     RESEND_FROM_EMAIL: str = "onboarding@resend.dev"
     RESEND_NOTIFY_TO: str = "abelserra.wtl@gmail.com"
+    # Segundo buzón del formulario de contacto; el primero sigue siendo RESEND_NOTIFY_TO
+    CONTACT_NOTIFY_TO: str = "aj_serra@hotmail.com"
+    CONTACT_RATE_LIMIT: str = "5/minute"
 
     BUILDFORGE_BRAND_NAME: str = "Buildforge"
     BUILDFORGE_BRAND_PITCH: str = (
